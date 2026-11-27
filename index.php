@@ -8,9 +8,9 @@ $page = max(1, (int)($_GET['page'] ?? 1));
 $where = '';
 $params = [];
 if ($search !== '') {
-    $where = "WHERE title LIKE ? OR content LIKE ?";
+    $where = "WHERE title LIKE :q1 OR content LIKE :q2";
     $like = '%' . $search . '%';
-    $params = [$like, $like];
+    $params = [':q1' => $like, ':q2' => $like];
 }
 
 $countStmt = $pdo->prepare("SELECT COUNT(*) FROM posts $where");
@@ -25,9 +25,14 @@ $offset = ($page - 1) * $perPage;
 
 $stmt = $pdo->prepare(
     "SELECT id, title, content, created_at FROM posts $where
-     ORDER BY created_at DESC, id DESC LIMIT $perPage OFFSET $offset"
+     ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset"
 );
-$stmt->execute($params);
+foreach ($params as $key => $value) {
+    $stmt->bindValue($key, $value);
+}
+$stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
+$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+$stmt->execute();
 $posts = $stmt->fetchAll();
 
 function page_url($p, $search) {
@@ -61,10 +66,13 @@ include 'header.php';
             <h2 class="h4 card-title"><?= h($p['title']) ?></h2>
             <p class="text-muted small mb-2">Posted on <?= h($p['created_at']) ?></p>
             <p class="post-content"><?= h($p['content']) ?></p>
-            <?php if (isset($_SESSION['user_id'])): ?>
+            <?php if (has_role(['admin', 'editor'])): ?>
                 <a class="btn btn-sm btn-outline-primary" href="edit.php?id=<?= (int)$p['id'] ?>">Edit</a>
+            <?php endif; ?>
+            <?php if (has_role(['admin'])): ?>
                 <form method="post" action="delete.php" class="d-inline"
                       onsubmit="return confirm('Delete this post?');">
+                    <?= csrf_field() ?>
                     <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
                     <button class="btn btn-sm btn-outline-danger">Delete</button>
                 </form>

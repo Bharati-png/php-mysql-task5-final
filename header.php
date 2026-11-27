@@ -21,13 +21,21 @@
         <div class="collapse navbar-collapse" id="mainNav">
             <ul class="navbar-nav me-auto">
                 <li class="nav-item"><a class="nav-link" href="index.php">Home</a></li>
-                <?php if (isset($_SESSION['user_id'])): ?>
+                <?php if (has_role(['admin', 'editor'])): ?>
                     <li class="nav-item"><a class="nav-link" href="create.php">New Post</a></li>
+                <?php endif; ?>
+                <?php if (has_role(['admin'])): ?>
+                    <li class="nav-item"><a class="nav-link" href="users.php">Users</a></li>
                 <?php endif; ?>
             </ul>
             <ul class="navbar-nav">
-                <?php if (isset($_SESSION['user_id'])): ?>
-                    <li class="nav-item"><span class="navbar-text me-3">Hello, <?= h($_SESSION['username']) ?></span></li>
+                <?php if (is_logged_in()): ?>
+                    <li class="nav-item">
+                        <span class="navbar-text me-3">
+                            Hello, <?= h($_SESSION['username']) ?>
+                            <span class="badge bg-light text-dark"><?= h(current_role()) ?></span>
+                        </span>
+                    </li>
                     <li class="nav-item"><a class="nav-link" href="logout.php">Logout</a></li>
                 <?php else: ?>
                     <li class="nav-item"><a class="nav-link" href="login.php">Login</a></li>
