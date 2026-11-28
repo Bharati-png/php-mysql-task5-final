@@ -8,6 +8,19 @@ session_set_cookie_params([
 session_start();
 require_once __DIR__ . '/db.php';
 
+// Keep username and role in sync with the database on every request
+if (isset($_SESSION['user_id'])) {
+    $syncStmt = $pdo->prepare("SELECT username, role FROM users WHERE id = ?");
+    $syncStmt->execute([$_SESSION['user_id']]);
+    $syncRow = $syncStmt->fetch();
+    if ($syncRow) {
+        $_SESSION['username'] = $syncRow['username'];
+        $_SESSION['role'] = $syncRow['role'];
+    } else {
+        unset($_SESSION['user_id'], $_SESSION['username'], $_SESSION['role']);
+    }
+}
+
 function h($text) {
     return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
 }
@@ -61,4 +74,17 @@ function verify_csrf() {
         http_response_code(400);
         die('Invalid request (CSRF check failed). Go back, refresh the page and try again.');
     }
+}
+
+function flash_set($type, $message) {
+    $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+}
+
+function flash_get() {
+    if (isset($_SESSION['flash'])) {
+        $flash = $_SESSION['flash'];
+        unset($_SESSION['flash']);
+        return $flash;
+    }
+    return null;
 }

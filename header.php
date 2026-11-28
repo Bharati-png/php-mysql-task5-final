@@ -28,7 +28,7 @@
                     <li class="nav-item"><a class="nav-link" href="users.php">Users</a></li>
                 <?php endif; ?>
             </ul>
-            <ul class="navbar-nav">
+            <ul class="navbar-nav align-items-md-center">
                 <?php if (is_logged_in()): ?>
                     <li class="nav-item">
                         <span class="navbar-text me-3">
@@ -36,7 +36,12 @@
                             <span class="badge bg-light text-dark"><?= h(current_role()) ?></span>
                         </span>
                     </li>
-                    <li class="nav-item"><a class="nav-link" href="logout.php">Logout</a></li>
+                    <li class="nav-item">
+                        <form method="post" action="logout.php" class="d-inline">
+                            <?= csrf_field() ?>
+                            <button type="submit" class="nav-link bg-transparent border-0">Logout</button>
+                        </form>
+                    </li>
                 <?php else: ?>
                     <li class="nav-item"><a class="nav-link" href="login.php">Login</a></li>
                     <li class="nav-item"><a class="nav-link" href="register.php">Register</a></li>
@@ -46,3 +51,10 @@
     </div>
 </nav>
 <main class="container my-4" style="max-width: 800px;">
+<?php $flash = flash_get(); ?>
+<?php if ($flash): ?>
+    <div class="alert alert-<?= h($flash['type']) ?> alert-dismissible fade show" role="alert">
+        <?= h($flash['message']) ?>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+<?php endif; ?>

@@ -16,8 +16,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (mb_strlen($content) < 10 || mb_strlen($content) > 5000) {
         $error = 'Content must be 10 to 5000 characters.';
     } else {
-        $stmt = $pdo->prepare("INSERT INTO posts (title, content) VALUES (?, ?)");
-        $stmt->execute([$title, $content]);
+        $stmt = $pdo->prepare("INSERT INTO posts (title, content, user_id) VALUES (?, ?, ?)");
+        $stmt->execute([$title, $content, $_SESSION['user_id']]);
+        flash_set('success', 'Post published.');
         header('Location: index.php');
         exit;
     }

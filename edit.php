@@ -8,6 +8,7 @@ $stmt->execute([$id]);
 $post = $stmt->fetch();
 
 if (!$post) {
+    flash_set('danger', 'Post not found.');
     header('Location: index.php');
     exit;
 }
@@ -28,6 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $stmt = $pdo->prepare("UPDATE posts SET title = ?, content = ? WHERE id = ?");
         $stmt->execute([$title, $content, $id]);
+        flash_set('success', 'Post updated.');
         header('Location: index.php');
         exit;
     }

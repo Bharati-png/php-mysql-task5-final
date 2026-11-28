@@ -8,12 +8,12 @@ $page = max(1, (int)($_GET['page'] ?? 1));
 $where = '';
 $params = [];
 if ($search !== '') {
-    $where = "WHERE title LIKE :q1 OR content LIKE :q2";
+    $where = "WHERE p.title LIKE :q1 OR p.content LIKE :q2";
     $like = '%' . $search . '%';
     $params = [':q1' => $like, ':q2' => $like];
 }
 
-$countStmt = $pdo->prepare("SELECT COUNT(*) FROM posts $where");
+$countStmt = $pdo->prepare("SELECT COUNT(*) FROM posts p $where");
 $countStmt->execute($params);
 $total = (int)$countStmt->fetchColumn();
 
@@ -24,8 +24,9 @@ if ($page > $totalPages) {
 $offset = ($page - 1) * $perPage;
 
 $stmt = $pdo->prepare(
-    "SELECT id, title, content, created_at FROM posts $where
-     ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset"
+    "SELECT p.id, p.title, p.content, p.created_at, u.username AS author
+     FROM posts p LEFT JOIN users u ON u.id = p.user_id $where
+     ORDER BY p.created_at DESC, p.id DESC LIMIT :limit OFFSET :offset"
 );
 foreach ($params as $key => $value) {
     $stmt->bindValue($key, $value);
@@ -34,6 +35,9 @@ $stmt->bindValue(':limit', $perPage, PDO::PARAM_INT);
 $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 $stmt->execute();
 $posts = $stmt->fetchAll();
+
+$from = $total > 0 ? $offset + 1 : 0;
+$to = min($offset + $perPage, $total);
 
 function page_url($p, $search) {
     return 'index.php?' . http_build_query(['q' => $search, 'page' => $p]);
@@ -52,9 +56,10 @@ include 'header.php';
     <?php endif; ?>
 </form>
 
-<?php if ($search !== ''): ?>
-    <p class="text-muted"><?= $total ?> result(s) for "<?= h($search) ?>"</p>
-<?php endif; ?>
+<p class="text-muted small">
+    Showing <?= $from ?>-<?= $to ?> of <?= $total ?> post(s)<?php if ($search !== ''): ?>
+    for "<?= h($search) ?>"<?php endif; ?>
+</p>
 
 <?php if (!$posts): ?>
     <div class="alert alert-info">No posts found.</div>
@@ -64,7 +69,9 @@ include 'header.php';
     <div class="card shadow-sm mb-3">
         <div class="card-body">
             <h2 class="h4 card-title"><?= h($p['title']) ?></h2>
-            <p class="text-muted small mb-2">Posted on <?= h($p['created_at']) ?></p>
+            <p class="text-muted small mb-2">
+                Posted on <?= h($p['created_at']) ?> by <?= h($p['author'] ?? 'unknown') ?>
+            </p>
             <p class="post-content"><?= h($p['content']) ?></p>
             <?php if (has_role(['admin', 'editor'])): ?>
                 <a class="btn btn-sm btn-outline-primary" href="edit.php?id=<?= (int)$p['id'] ?>">Edit</a>
